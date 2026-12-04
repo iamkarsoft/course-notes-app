@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "paths": {
+      "@renderer/*": ["./renderer/*"],
+      "@main/*": ["./main/*"],
+      "@shared/*": ["./renderer/shared/*"],
+      "@glaze/core/backend": ["./platform/backend.ts"],
+      "@glaze/core/oauth": ["./platform/oauth.ts"],
+      "@glaze/core/components": ["./vendor/glaze-core/types/components/index.d.ts"],
+      "@glaze/core/hooks": ["./vendor/glaze-core/types/hooks/index.d.ts"],
+      "@glaze/core/utils": ["./vendor/glaze-core/types/utils/index.d.ts"],
+      "@glaze/core/ipc": ["./vendor/glaze-core/types/ipc/index.d.ts"]
+    }
+  },
+  "include": ["main", "renderer", "platform", "vendor/glaze-core/types/global.d.ts"]
+}

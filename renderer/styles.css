@@ -1,0 +1,126 @@
+/*
+ * Glaze framework styles (@import "@glaze/core/..." and @import "tailwindcss")
+ * are automatically injected before this file during build and dev.
+ * Add your custom styles and @source directives below.
+ */
+
+/* Tell Tailwind to scan all local renderer window files for class names */
+@source "./**/*.{ts,tsx}";
+@source not "./preload.ts";
+@source not "./dev/**/*";
+
+/* Highlight.js theme for markdown code blocks */
+@import "highlight.js/styles/github-dark.css";
+
+/* Markdown rendered content styles */
+.prose-content {
+  color: var(--color-text-primary);
+  line-height: 1.6;
+  font-size: 13px;
+}
+
+.prose-content h1,
+.prose-content h2,
+.prose-content h3,
+.prose-content h4,
+.prose-content h5,
+.prose-content h6 {
+  font-weight: 600;
+  line-height: 1.25;
+  margin-top: 1.4em;
+  margin-bottom: 0.5em;
+  color: var(--color-text-primary);
+}
+
+.prose-content h1 { font-size: 1.5em; border-bottom: 1px solid var(--color-separator); padding-bottom: 0.2em; }
+.prose-content h2 { font-size: 1.25em; border-bottom: 1px solid var(--color-separator); padding-bottom: 0.15em; }
+.prose-content h3 { font-size: 1.1em; }
+
+.prose-content p {
+  margin: 0.75em 0;
+}
+
+.prose-content a {
+  color: var(--color-text-accent);
+  text-decoration: underline;
+}
+
+.prose-content strong {
+  font-weight: 600;
+}
+
+.prose-content em {
+  font-style: italic;
+}
+
+.prose-content pre {
+  border-radius: var(--radius-card);
+  overflow-x: auto;
+  margin: 1em 0;
+  padding: 0;
+}
+
+.prose-content pre code {
+  display: block;
+  padding: 14px 16px;
+  font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  background: transparent;
+}
+
+.prose-content code {
+  font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--color-bg-well);
+  border-radius: var(--radius-control);
+  padding: 0.1em 0.3em;
+  color: var(--color-text-primary);
+}
+
+.prose-content blockquote {
+  margin: 1em 0;
+  padding: 0 1em;
+  border-left: 3px solid var(--color-separator);
+  color: var(--color-text-secondary);
+}
+
+.prose-content ul,
+.prose-content ol {
+  padding-left: 1.5em;
+  margin: 0.75em 0;
+}
+
+.prose-content li {
+  margin: 0.25em 0;
+}
+
+.prose-content hr {
+  border: none;
+  border-top: 1px solid var(--color-separator);
+  margin: 1.5em 0;
+}
+
+.prose-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+  font-size: 12px;
+}
+
+.prose-content th,
+.prose-content td {
+  padding: 6px 10px;
+  border: 1px solid var(--color-separator);
+  text-align: left;
+}
+
+.prose-content th {
+  background: var(--color-bg-well);
+  font-weight: 600;
+}
+
+.prose-content img {
+  max-width: 100%;
+  border-radius: var(--radius-card);
+}
