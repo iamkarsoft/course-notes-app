@@ -895,6 +895,10 @@ function migrateSchema(database: DatabaseSync): void {
         `ALTER TABLE job_postings ADD COLUMN posting_markdown TEXT NOT NULL DEFAULT ''`,
       );
     }
+    // The application plan, fit report and gap answers (JSON); empty until the user starts applying.
+    if (!columns.some((c) => c.name === "application")) {
+      database.exec(`ALTER TABLE job_postings ADD COLUMN application TEXT NOT NULL DEFAULT ''`);
+    }
   }
 }
 
@@ -2042,6 +2046,7 @@ interface JobPostingSnapshotRow {
   posting_saved_at: number | null;
   posting_markdown: string | null;
   recommended_details: string | null;
+  application: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -2114,6 +2119,9 @@ function mapJobPostingSnapshot(row: JobPostingSnapshotRow): JobPosting {
     postingSavedAt: row.posting_saved_at ?? null,
     postingMarkdown: row.posting_markdown ?? "",
     recommendedDetails: row.recommended_details ?? "",
+    application: row.application
+      ? (JSON.parse(row.application) as JobPosting["application"])
+      : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -2331,8 +2339,8 @@ export function importSnapshot(snapshot: SyncSnapshot): void {
     }
 
     const insertJobPosting = database.prepare(
-      `INSERT INTO job_postings (id, title, company, source_url, must_have, nice_to_have, path_id, status, how_to_apply, draft_cv, draft_cover_letter, archived_at, pinned, recommended, recommended_reason, recommended_improvements, posting_text, posting_saved_at, posting_markdown, recommended_details, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO job_postings (id, title, company, source_url, must_have, nice_to_have, path_id, status, how_to_apply, draft_cv, draft_cover_letter, archived_at, pinned, recommended, recommended_reason, recommended_improvements, posting_text, posting_saved_at, posting_markdown, recommended_details, application, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     for (const j of snapshot.jobPostings) {
       insertJobPosting.run(
@@ -2356,6 +2364,7 @@ export function importSnapshot(snapshot: SyncSnapshot): void {
         j.postingSavedAt ?? null,
         j.postingMarkdown ?? "",
         j.recommendedDetails ?? "",
+        j.application ? JSON.stringify(j.application) : "",
         j.createdAt,
         j.updatedAt,
       );

@@ -1,4 +1,5 @@
 import React from "react";
+import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   ScrollArea,
   Toolbar,
@@ -20,31 +21,50 @@ import { ChevronLeftIcon, SparklesIcon, DownloadIcon, AlignLeftIcon } from "luci
 
 import type { JobPosting } from "../lib/job-board-api";
 import { jobBoardApi } from "../lib/job-board-api";
-import { useSaveJobDrafts } from "../lib/use-job-board";
+import { useGenerateDrafts } from "../lib/use-job-application";
+import { useJobPosting, useSaveJobDrafts } from "../lib/use-job-board";
 import { aiImportApi } from "../lib/ai-import-api";
 import { cvStoreApi } from "../lib/cv-store-api";
 import { renderMarkdown } from "../lib/markdown";
+import { WithTracker } from "./job-page";
 
 type DraftTab = "cv" | "coverLetter";
 type DraftMode = "preview" | "edit";
 
 interface JobDraftsPaneProps {
   job: JobPosting;
+  initialTab: DraftTab;
   onBack: () => void;
 }
 
-export function JobDraftsPane({ job, onBack }: JobDraftsPaneProps) {
-  const [activeTab, setActiveTab] = React.useState<DraftTab>("cv");
+export function JobDraftsPage({ jobId }: { jobId: string }) {
+  const { data: job } = useJobPosting(jobId);
+  // From the location, like the page choice in home-view: `useSearch` still has the previous page's
+  // search on the first render, and the starting tab is only read then.
+  const { tab } = useLocation().search as { tab?: DraftTab };
+  const router = useRouter();
+  if (!job) return null;
+  return (
+    <JobDraftsPane job={job} initialTab={tab ?? "cv"} onBack={() => router.history.back()} />
+  );
+}
+
+function JobDraftsPane({ job, initialTab, onBack }: JobDraftsPaneProps) {
+  const [activeTab, setActiveTab] = React.useState<DraftTab>(initialTab);
   const [mode, setActiveMode] = React.useState<DraftMode>("preview");
   const [draftCv, setDraftCv] = React.useState(job.draftCv);
   const [draftCoverLetter, setDraftCoverLetter] = React.useState(job.draftCoverLetter);
   const [hasCv, setHasCv] = React.useState<boolean | null>(null);
-  const [generating, setGenerating] = React.useState(false);
   const [formatting, setFormatting] = React.useState(false);
   const [exporting, setExporting] = React.useState(false);
   const contentRef = React.useRef<HTMLDivElement>(null);
 
   const saveDrafts = useSaveJobDrafts();
+  const generate = useGenerateDrafts();
+  const generating = generate.isPending;
+  const navigate = useNavigate();
+  // A letter worked out step by step is rewritten there, not regenerated from here.
+  const guidedLetter = Boolean(job.application?.letter?.written);
 
   // Check whether the user has a CV on file (once, on mount).
   React.useEffect(() => {
@@ -69,7 +89,8 @@ export function JobDraftsPane({ job, onBack }: JobDraftsPaneProps) {
 
   const renderedHtml = React.useMemo(() => {
     if (!currentContent.trim()) return "";
-    return renderMarkdown(currentContent);
+    // Letters put the name, address and sign-off on lines of their own.
+    return renderMarkdown(currentContent, { breaks: true });
   }, [currentContent]);
 
   // Render the preview HTML into the ref (same pattern as blog-post-pane).
@@ -84,41 +105,14 @@ export function JobDraftsPane({ job, onBack }: JobDraftsPaneProps) {
     setActiveMode("preview");
   }, [activeTab]);
 
-  async function handleGenerate() {
-    setGenerating(true);
-    try {
-      const cv = await cvStoreApi.get();
-      if (!cv.trim()) {
-        toast.error("No CV on file. Add your CV in Settings first.");
-        return;
-      }
-      const result = await aiImportApi.draftJobApplication(cv, {
-        title: job.title,
-        company: job.company,
-        mustHave: job.mustHave.map((s) => s.name),
-        niceToHave: job.niceToHave.map((s) => s.name),
-        howToApply: job.howToApply,
-        posting: job.postingMarkdown || job.postingText,
-        studiedSkills: [...job.mustHave, ...job.niceToHave]
-          .filter((s) => s.matched)
-          .map((s) => s.name),
-      });
-      setDraftCv(result.improvedCv);
-      setDraftCoverLetter(result.coverLetter);
-      const saved = await saveDrafts.mutateAsync({
-        id: job.id,
-        draftCv: result.improvedCv,
-        draftCoverLetter: result.coverLetter,
-      });
-      toast.success("Drafts generated and saved");
-      // Keep local state in sync with the saved values.
-      setDraftCv(saved.draftCv);
-      setDraftCoverLetter(saved.draftCoverLetter);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to generate drafts");
-    } finally {
-      setGenerating(false);
-    }
+  function handleGenerate() {
+    generate.mutate(job, {
+      onSuccess: (saved) => {
+        setDraftCv(saved.draftCv);
+        if (!guidedLetter) setDraftCoverLetter(saved.draftCoverLetter);
+        toast.success("Drafts generated and saved");
+      },
+    });
   }
 
   async function handleFormat() {
@@ -193,7 +187,7 @@ export function JobDraftsPane({ job, onBack }: JobDraftsPaneProps) {
                 variant="glass"
                 size="large"
                 iconOnly
-                aria-label="Back to job"
+                aria-label="Back"
                 onClick={onBack}
               >
                 <ChevronLeftIcon className="size-4.5" />
@@ -218,16 +212,29 @@ export function JobDraftsPane({ job, onBack }: JobDraftsPaneProps) {
                   </Tabs>
                 </TabsRoot>
               )}
-              <Button
-                variant="accent"
-                size="large"
-                onClick={handleGenerate}
-                disabled={generating || hasCv === false}
-                aria-label="Generate CV and cover letter with AI"
-              >
-                <SparklesIcon className="size-4.5" />
-                {generating ? "Generating…" : hasDraft ? "Regenerate" : "Generate"}
-              </Button>
+              {activeTab === "coverLetter" && job.application && (
+                <Button
+                  variant={guidedLetter ? "accent" : "glass"}
+                  size="large"
+                  onClick={() =>
+                    void navigate({ to: "/job/$jobId/apply/letter", params: { jobId: job.id } })
+                  }
+                >
+                  Step by step
+                </Button>
+              )}
+              {!(activeTab === "coverLetter" && guidedLetter) && (
+                <Button
+                  variant="accent"
+                  size="large"
+                  onClick={handleGenerate}
+                  disabled={generating || hasCv === false}
+                  aria-label="Generate CV and cover letter with AI"
+                >
+                  <SparklesIcon className="size-4.5" />
+                  {generating ? "Generating…" : hasDraft ? "Regenerate" : "Generate"}
+                </Button>
+              )}
               {hasDraft && mode === "edit" && (
                 <Button
                   variant="glass"
@@ -267,7 +274,7 @@ export function JobDraftsPane({ job, onBack }: JobDraftsPaneProps) {
           </Toolbar>
         }
       >
-        <div className="px-5 py-4">
+        <WithTracker job={job} here={activeTab === "cv" ? "resume" : "cover_letter"}>
           {hasCv === false && (
             <Callout color="orange" className="mb-4">
               Add your CV in Settings → "My CV" before generating drafts.
@@ -285,7 +292,7 @@ export function JobDraftsPane({ job, onBack }: JobDraftsPaneProps) {
               </Text>
             </div>
           ) : mode === "preview" ? (
-            <div ref={contentRef} className="prose-content" />
+            <div ref={contentRef} className="prose-content draft-content select-text" />
           ) : (
             <Textarea
               value={currentContent}
@@ -303,7 +310,7 @@ export function JobDraftsPane({ job, onBack }: JobDraftsPaneProps) {
               autoFocus
             />
           )}
-        </div>
+        </WithTracker>
       </ScrollArea>
     </div>
   );

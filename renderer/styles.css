@@ -32,8 +32,8 @@
   color: var(--color-text-primary);
 }
 
-.prose-content h1 { font-size: 1.5em; border-bottom: 1px solid var(--color-separator); padding-bottom: 0.2em; }
-.prose-content h2 { font-size: 1.25em; border-bottom: 1px solid var(--color-separator); padding-bottom: 0.15em; }
+.prose-content h1 { font-size: 1.5em; border-bottom: 1px solid var(--color-border-separator); padding-bottom: 0.2em; }
+.prose-content h2 { font-size: 1.25em; border-bottom: 1px solid var(--color-border-separator); padding-bottom: 0.15em; }
 .prose-content h3 { font-size: 1.1em; }
 
 .prose-content p {
@@ -41,7 +41,7 @@
 }
 
 .prose-content a {
-  color: var(--color-text-accent);
+  color: var(--color-text-link);
   text-decoration: underline;
 }
 
@@ -72,7 +72,7 @@
 .prose-content code {
   font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
   font-size: 0.9em;
-  background: var(--color-bg-well);
+  background: var(--color-surface-well);
   border-radius: var(--radius-control);
   padding: 0.1em 0.3em;
   color: var(--color-text-primary);
@@ -81,7 +81,7 @@
 .prose-content blockquote {
   margin: 1em 0;
   padding: 0 1em;
-  border-left: 3px solid var(--color-separator);
+  border-left: 3px solid var(--color-border-separator);
   color: var(--color-text-secondary);
 }
 
@@ -91,13 +91,27 @@
   margin: 0.75em 0;
 }
 
+/* Tailwind's reset removes list markers. */
+.prose-content ul { list-style: disc; }
+.prose-content ul ul { list-style: circle; }
+.prose-content ol { list-style: decimal; }
+
 .prose-content li {
+  margin: 0.25em 0;
+}
+
+.prose-content li::marker {
+  color: var(--color-text-secondary);
+}
+
+.prose-content li > ul,
+.prose-content li > ol {
   margin: 0.25em 0;
 }
 
 .prose-content hr {
   border: none;
-  border-top: 1px solid var(--color-separator);
+  border-top: 1px solid var(--color-border-separator);
   margin: 1.5em 0;
 }
 
@@ -111,16 +125,30 @@
 .prose-content th,
 .prose-content td {
   padding: 6px 10px;
-  border: 1px solid var(--color-separator);
+  border: 1px solid var(--color-border-separator);
   text-align: left;
 }
 
 .prose-content th {
-  background: var(--color-bg-well);
+  background: var(--color-surface-well);
   font-weight: 600;
 }
 
 .prose-content img {
   max-width: 100%;
   border-radius: var(--radius-card);
+}
+
+/* CV and cover letter drafts: headings already have a line, so a rule right above one is a double. */
+.draft-content {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.draft-content > :first-child {
+  margin-top: 0;
+}
+
+.draft-content hr:has(+ h1, + h2) {
+  display: none;
 }

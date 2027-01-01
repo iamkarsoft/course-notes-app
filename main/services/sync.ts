@@ -276,6 +276,14 @@ export function mergeSnapshots(local: SyncSnapshot, remote: SyncSnapshot): SyncS
   const pathSections = mergeById(local.pathSections, remote.pathSections);
   const pathSteps = mergeById(local.pathSteps, remote.pathSteps);
   const jobPostings = mergeById(local.jobPostings, remote.jobPostings);
+  // The Glaze app shares this file but doesn't know about applications, so a newer edit from it
+  // arrives without the field. Keep the one we have instead of losing the plan and answers.
+  for (const other of [...local.jobPostings, ...remote.jobPostings]) {
+    const winner = jobPostings.get(other.id);
+    if (winner && winner.application === undefined && other.application) {
+      jobPostings.set(other.id, { ...winner, application: other.application });
+    }
+  }
 
   // Apply tombstones. A tombstone stays "live" unless a surviving edit supersedes it.
   const liveTombstones: Tombstone[] = [];

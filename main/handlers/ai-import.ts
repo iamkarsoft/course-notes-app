@@ -400,6 +400,7 @@ export function registerAiImportHandlers(): void {
         studiedSkills: Array.isArray(jobRaw.studiedSkills)
           ? jobRaw.studiedSkills.filter((s): s is string => typeof s === "string")
           : [],
+        confirmedFacts: typeof jobRaw.confirmedFacts === "string" ? jobRaw.confirmedFacts : "",
       };
       try {
         return await draftJobApplication(cv, job, await getDraftPrompts());

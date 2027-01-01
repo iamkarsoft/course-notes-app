@@ -11,6 +11,7 @@ import { appHandlers } from "./app.js";
 import { registerCoursesHandlers } from "./courses.js";
 import { registerPathsHandlers } from "./paths.js";
 import { registerJobBoardHandlers } from "./job-board.js";
+import { registerJobApplicationHandlers } from "./job-application.js";
 import { registerAiImportHandlers } from "./ai-import.js";
 import { registerAiSettingsHandlers } from "./ai-settings.js";
 import { registerExplainChatHandlers } from "./explain-chat.js";
@@ -63,6 +64,9 @@ export function registerHandlers(): void {
 
   // Job board (paste a job posting, match requirements against existing topics)
   registerJobBoardHandlers();
+
+  // Job application workflow (plan, fit report, gap questions)
+  registerJobApplicationHandlers();
 
   // AI import (extract a learning plan from pasted text or a course URL)
   registerAiImportHandlers();

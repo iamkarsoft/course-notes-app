@@ -21,9 +21,10 @@ marked.use({
 /**
  * Renders a markdown string to HTML.
  * Content is the user's own local notes, so dangerouslySetInnerHTML is acceptable.
+ * With `breaks`, single line breaks are kept instead of joining the lines.
  */
-export function renderMarkdown(markdown: string): string {
-  const result = marked.parse(markdown);
+export function renderMarkdown(markdown: string, { breaks = false } = {}): string {
+  const result = marked.parse(markdown, { breaks });
   if (typeof result === "string") {
     return result;
   }

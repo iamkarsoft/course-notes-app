@@ -1504,6 +1504,8 @@ export interface JobDraftSource {
   posting?: string;
   /** Job requirements the user has studied in the app (matched topics or completed path steps). */
   studiedSkills?: string[];
+  /** What the user told the app beyond their CV while filling this application's gaps. */
+  confirmedFacts?: string;
 }
 
 /** Longest posting text sent with a draft request. */
@@ -1569,6 +1571,7 @@ Job posting:
 - Good-to-have skills: ${niceToHave}
 - How to apply: ${job.howToApply || "—"}
 ${studied ? `\nSkills from this posting the candidate has been studying (tracked in their learning app, beyond what the CV says): ${studied}\n` : ""}${posting ? `\nThe posting as advertised:\n"""\n${posting}\n"""\n` : ""}
+${job.confirmedFacts?.trim() ? `\nWhat the candidate has confirmed about their experience beyond the CV. Treat it as true and work it in where it helps, without adding to it:\n"""\n${job.confirmedFacts.trim()}\n"""\n` : ""}
 Instructions for the improved CV:
 """
 ${prompts.cv.trim()}
@@ -1585,7 +1588,7 @@ Guidelines:
 - Include the studied skills above in the skills section (they may be framed as recent training or self-study), and draw on them in the cover letter as skills being actively developed.
 - Put the skills section in the order of the job's requirements, must-haves first.
 - The cover letter must address this company and role specifically, referencing details from the posting, not generic praise.
-- Stay truthful: never invent employers, job titles, dates, degrees, certifications, or achievements, and don't claim years of experience the CV doesn't support.
+- Stay truthful: never invent employers, job titles, dates, degrees, certifications, or achievements, and don't claim years of experience the CV or the candidate's confirmed facts don't support.
 - Both outputs are markdown. Use standard markdown structure (headings, bullet lists, bold for emphasis).
 - Do not include any preamble, commentary, or wrapping fences in either field — just the markdown content.
 

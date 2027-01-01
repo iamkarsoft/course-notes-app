@@ -10,7 +10,7 @@
     "start": "node build.mjs && electron .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --test --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning test/unit.test.ts",
-    "e2e": "node build.mjs && node test/e2e.mjs",
+    "e2e": "node build.mjs && node --test test/e2e.mjs test/e2e-jobs.mjs",
     "package": "node build.mjs --prod && node package.mjs",
     "install-app": "npm run package && node install.mjs"
   },

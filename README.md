@@ -3,7 +3,7 @@
 The Glaze **Course Notes** app, running as a standalone Electron app. Every feature
 comes along: topics, chapters and lessons, courses, blog posts (publish, templates,
 template variables), learning paths, the job board (CV, readiness checks, cover
-letters), Explain chat, AI imports, calendar study plans, Scrimba video explainers,
+letters, and an application workflow: plan, fit report, bullet rewrites, gap questions, guided cover letter, outreach), Explain chat, AI imports, calendar study plans, Scrimba video explainers,
 archive, search and keyboard shortcuts. It also keeps two-way sync, GitHub backup
 and Import from Glaze.
 
@@ -55,7 +55,7 @@ npm install
 npm start              # build and run
 npm run typecheck
 npm test               # calendar helper + checks against the Glaze data on this Mac (read-only)
-npm run e2e            # drives the app against scratch folders and fake GitHub/Anthropic servers
+npm run e2e            # both e2e files at once: drives the app against scratch folders and fake GitHub/Anthropic servers
 npm run package        # dist/Course Notes-darwin-arm64/Course Notes.app
 npm run install-app    # package, then copy to /Applications/Course Notes.app
 CN_BIN="dist/Course Notes-darwin-arm64/Course Notes.app/Contents/MacOS/Course Notes" node test/e2e.mjs   # e2e on the packaged app

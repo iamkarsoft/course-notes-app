@@ -132,6 +132,71 @@ const jobRoute = createRoute({
   },
 });
 
+const jobPlanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/job/$jobId/apply",
+  component: HomeView,
+  staticData: {
+    title: "Apply",
+  },
+});
+
+const jobReportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/job/$jobId/apply/report",
+  component: HomeView,
+  staticData: {
+    title: "Report",
+  },
+});
+
+const jobBulletsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/job/$jobId/apply/bullets",
+  component: HomeView,
+  staticData: {
+    title: "Improve Your Bullets",
+  },
+});
+
+const jobLetterRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/job/$jobId/apply/letter",
+  component: HomeView,
+  staticData: {
+    title: "Write Your Cover Letter",
+  },
+});
+
+const jobOutreachRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/job/$jobId/apply/outreach",
+  component: HomeView,
+  staticData: {
+    title: "Outreach",
+  },
+});
+
+const jobQuestionsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/job/$jobId/apply/questions",
+  component: HomeView,
+  staticData: {
+    title: "Fill the Gaps",
+  },
+});
+
+const jobDraftsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/job/$jobId/drafts",
+  component: HomeView,
+  validateSearch: (search: Record<string, unknown>): { tab?: "cv" | "coverLetter" } =>
+    search.tab === "cv" || search.tab === "coverLetter" ? { tab: search.tab } : {},
+  staticData: {
+    title: "Drafts",
+  },
+});
+
 const explainRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/explain",
@@ -181,6 +246,13 @@ const routeTree = rootRoute.addChildren([
   pathRoute,
   jobsIndexRoute,
   jobRoute,
+  jobPlanRoute,
+  jobReportRoute,
+  jobBulletsRoute,
+  jobLetterRoute,
+  jobOutreachRoute,
+  jobQuestionsRoute,
+  jobDraftsRoute,
   explainRoute,
   blogPostsIndexRoute,
   videosIndexRoute,
