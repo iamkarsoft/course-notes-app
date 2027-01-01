@@ -100,6 +100,8 @@ export interface JobDraftSource {
   posting?: string;
   /** Requirements the user has studied in the app. */
   studiedSkills?: string[];
+  /** What the user told the app beyond their CV while filling this application's gaps. */
+  confirmedFacts?: string;
 }
 
 export interface JobDraftResult {

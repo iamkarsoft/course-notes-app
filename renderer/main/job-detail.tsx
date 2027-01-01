@@ -58,7 +58,6 @@ import type {
 } from "../lib/job-board-api";
 import { renderMarkdown } from "../lib/markdown";
 import { DeleteJobPostingDialog } from "./delete-job-posting-dialog";
-import { JobDraftsPane } from "./job-drafts-pane";
 import { JobRecommendationDialog } from "./job-recommendation-dialog";
 import { InBackground } from "../lib/background-dialogs";
 import { PathStepPreviewDialog } from "./path-step-preview-dialog";
@@ -70,7 +69,6 @@ interface JobDetailProps {
 
 export function JobDetail({ jobId }: JobDetailProps) {
   const [deleteOpen, setDeleteOpen] = React.useState(false);
-  const [showDrafts, setShowDrafts] = React.useState(false);
   const [reasonsOpen, setReasonsOpen] = React.useState(false);
   const { data: jobData, isLoading } = useJobPosting(jobId ?? "");
   const setStatus = useSetJobPostingStatus();
@@ -126,284 +124,292 @@ export function JobDetail({ jobId }: JobDetailProps) {
   return (
     <div className="h-full flex">
       <div className="flex-1 min-w-0 h-full flex flex-col">
-        {showDrafts ? (
-          <JobDraftsPane job={job} onBack={() => setShowDrafts(false)} />
-        ) : (
-          <ScrollArea
-            className="h-full"
-            toolbar={
-              <Toolbar>
-                <ToolbarContent>
+        <ScrollArea
+          className="h-full"
+          toolbar={
+            <Toolbar>
+              <ToolbarContent>
+                <Button
+                  variant="glass"
+                  size="large"
+                  iconOnly
+                  aria-label="Back"
+                  onClick={() => router.history.back()}
+                >
+                  <ChevronLeftIcon className="size-4.5" />
+                </Button>
+                <ToolbarTitle>{job.title}</ToolbarTitle>
+              </ToolbarContent>
+              <ToolbarActions>
+                {needsExtraction && (
                   <Button
                     variant="glass"
                     size="large"
-                    iconOnly
-                    aria-label="Back"
-                    onClick={() => router.history.back()}
+                    disabled={retryingThisJob}
+                    aria-label="Retry extraction"
+                    onClick={() => retryExtraction.mutate(job.id)}
                   >
-                    <ChevronLeftIcon className="size-4.5" />
+                    <RefreshCwIcon className="size-4.5" />
+                    {retryingThisJob ? "Extracting…" : "Retry Extraction"}
                   </Button>
-                  <ToolbarTitle>{job.title}</ToolbarTitle>
-                </ToolbarContent>
-                <ToolbarActions>
-                  {needsExtraction && (
-                    <Button
-                      variant="glass"
-                      size="large"
-                      disabled={retryingThisJob}
-                      aria-label="Retry extraction"
-                      onClick={() => retryExtraction.mutate(job.id)}
-                    >
-                      <RefreshCwIcon className="size-4.5" />
-                      {retryingThisJob ? "Extracting…" : "Retry Extraction"}
-                    </Button>
-                  )}
-                  <SegmentedControl
-                    value={job.status}
-                    onValueChange={(v) =>
-                      setStatus.mutate({ id: job.id, status: v as JobApplicationStatus })
+                )}
+                <SegmentedControl
+                  value={job.status}
+                  onValueChange={(v) =>
+                    setStatus.mutate({ id: job.id, status: v as JobApplicationStatus })
+                  }
+                  variant="glass"
+                  aria-label="Application status"
+                >
+                  <SegmentedControlItem value="not_applied">Not Applied</SegmentedControlItem>
+                  <SegmentedControlItem value="applied">Applied</SegmentedControlItem>
+                </SegmentedControl>
+                {job.pathId && (
+                  <Button
+                    variant="glass"
+                    size="large"
+                    aria-label="View learning path"
+                    onClick={() =>
+                      void navigate({ to: "/path/$pathId", params: { pathId: job.pathId! } })
                     }
-                    variant="glass"
-                    aria-label="Application status"
                   >
-                    <SegmentedControlItem value="not_applied">Not Applied</SegmentedControlItem>
-                    <SegmentedControlItem value="applied">Applied</SegmentedControlItem>
-                  </SegmentedControl>
-                  {job.pathId && (
+                    <RouteIcon className="size-4.5" />
+                    View Learning Path
+                  </Button>
+                )}
+                <Button
+                  variant="glass"
+                  size="large"
+                  disabled={setPinned.isPending}
+                  aria-label={job.pinned ? "Unpin" : "Pin"}
+                  onClick={() => setPinned.mutate({ id: job.id, pinned: !job.pinned })}
+                >
+                  {job.pinned ? (
+                    <PinOffIcon className="size-4.5" />
+                  ) : (
+                    <PinIcon className="size-4.5" />
+                  )}
+                  {job.pinned ? "Unpin" : "Pin"}
+                </Button>
+                <Button
+                  variant="glass"
+                  size="large"
+                  aria-label="Draft CV and cover letter"
+                  onClick={() =>
+                    void navigate({ to: "/job/$jobId/drafts", params: { jobId: job.id } })
+                  }
+                >
+                  <FileTextIcon className="size-4.5" />
+                  Draft CV & Cover Letter
+                </Button>
+                <Button
+                  variant="glass"
+                  size="large"
+                  disabled={assessingThisJob}
+                  aria-label="Check readiness to apply"
+                  onClick={() => assessReadiness.mutate(job.id)}
+                >
+                  <SparklesIcon className="size-4.5" />
+                  {assessingThisJob
+                    ? "Checking…"
+                    : job.recommended === null
+                      ? "Check Readiness"
+                      : "Recheck Readiness"}
+                </Button>
+                <GenerateVideoButton entityType="job" entityId={job.id} />
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    aria-label="Job posting options"
+                    className="inline-flex shrink-0 items-center justify-center whitespace-nowrap text-strong overflow-hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring hover:cursor-default disabled:pointer-events-none disabled:opacity-50 bg-glass dimmable hover:bg-control-subtle text-primary border border-transparent active:bg-control focus:outline-none data-[state='open']:bg-control h-9 px-3 gap-1.5 [&_svg:not([class*='size-'])]:size-5 p-0 w-9 h-9 rounded-pill"
+                  >
+                    <MoreHorizontalIcon className="size-4.5" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem icon="archivebox" onSelect={handleArchiveJob}>
+                      Archive
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      icon="trash"
+                      color="red"
+                      onSelect={() => setDeleteOpen(true)}
+                    >
+                      Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </ToolbarActions>
+            </Toolbar>
+          }
+        >
+          <div className="px-5 py-4 flex flex-col gap-1">
+            <div className="flex flex-col items-center text-center gap-3 pt-4 pb-7">
+              <Text as="h1" variant="heading1" align="center">
+                {job.title}
+              </Text>
+              {job.company && <Text color="secondary">{job.company}</Text>}
+
+              {job.sourceUrl && (
+                <Button
+                  variant="transparent"
+                  size="small"
+                  className="text-secondary max-w-full"
+                  onClick={handleOpenSourceUrl}
+                >
+                  <ExternalLinkIcon className="size-3.5 shrink-0" />
+                  <span className="truncate">{job.sourceUrl}</span>
+                </Button>
+              )}
+
+              <Button
+                variant="accent"
+                size="large"
+                onClick={() =>
+                  void navigate({ to: "/job/$jobId/apply", params: { jobId: job.id } })
+                }
+              >
+                {job.application ? "Continue Application" : "Start Application"}
+              </Button>
+
+              <VideoLinks entityType="job" entityId={job.id} />
+
+              {totalCount > 0 && (
+                <div className="flex flex-col items-center gap-0.5">
+                  <Text
+                    variant="small-strong"
+                    color={matchedCount === totalCount ? "green" : "yellow"}
+                    className="tabular-nums"
+                  >
+                    {matchedCount}/{totalCount} requirements already covered
+                  </Text>
+                  <Text variant="small" color="secondary" className="tabular-nums">
+                    {Math.round((matchedCount / totalCount) * 100)}%
+                  </Text>
+                </div>
+              )}
+
+              {job.recommended !== null && (
+                <Callout
+                  color={job.recommended ? "purple" : "orange"}
+                  className="justify-start text-left max-w-lg"
+                >
+                  <div className="flex flex-col gap-0.5">
+                    <Text variant="small-strong">
+                      {job.recommended ? "Recommended to Apply" : "Not Quite Ready Yet"}
+                    </Text>
+                    {job.recommendedReason && (
+                      <Text variant="small" color="secondary">
+                        {job.recommendedReason}
+                      </Text>
+                    )}
                     <Button
                       variant="glass"
-                      size="large"
-                      aria-label="View learning path"
-                      onClick={() =>
-                        void navigate({ to: "/path/$pathId", params: { pathId: job.pathId! } })
-                      }
+                      size="small"
+                      className="self-start mt-1.5"
+                      onClick={() => setReasonsOpen(true)}
                     >
-                      <RouteIcon className="size-4.5" />
-                      View Learning Path
+                      <FileTextIcon className="size-3.5" />
+                      {job.recommended ? "See All Reasons" : "See Why"}
                     </Button>
-                  )}
-                  <Button
-                    variant="glass"
-                    size="large"
-                    disabled={setPinned.isPending}
-                    aria-label={job.pinned ? "Unpin" : "Pin"}
-                    onClick={() => setPinned.mutate({ id: job.id, pinned: !job.pinned })}
-                  >
-                    {job.pinned ? (
-                      <PinOffIcon className="size-4.5" />
-                    ) : (
-                      <PinIcon className="size-4.5" />
-                    )}
-                    {job.pinned ? "Unpin" : "Pin"}
-                  </Button>
-                  <Button
-                    variant="glass"
-                    size="large"
-                    aria-label="Draft CV and cover letter"
-                    onClick={() => setShowDrafts(true)}
-                  >
-                    <FileTextIcon className="size-4.5" />
-                    Draft CV & Cover Letter
-                  </Button>
-                  <Button
-                    variant="glass"
-                    size="large"
-                    disabled={assessingThisJob}
-                    aria-label="Check readiness to apply"
-                    onClick={() => assessReadiness.mutate(job.id)}
-                  >
-                    <SparklesIcon className="size-4.5" />
-                    {assessingThisJob
-                      ? "Checking…"
-                      : job.recommended === null
-                        ? "Check Readiness"
-                        : "Recheck Readiness"}
-                  </Button>
-                  <GenerateVideoButton entityType="job" entityId={job.id} />
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      aria-label="Job posting options"
-                      className="inline-flex shrink-0 items-center justify-center whitespace-nowrap text-strong overflow-hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring hover:cursor-default disabled:pointer-events-none disabled:opacity-50 bg-glass dimmable hover:bg-control-subtle text-primary border border-transparent active:bg-control focus:outline-none data-[state='open']:bg-control h-9 px-3 gap-1.5 [&_svg:not([class*='size-'])]:size-5 p-0 w-9 h-9 rounded-pill"
-                    >
-                      <MoreHorizontalIcon className="size-4.5" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem icon="archivebox" onSelect={handleArchiveJob}>
-                        Archive
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        icon="trash"
-                        color="red"
-                        onSelect={() => setDeleteOpen(true)}
-                      >
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </ToolbarActions>
-              </Toolbar>
-            }
-          >
-            <div className="px-5 py-4 flex flex-col gap-1">
-              <div className="flex flex-col items-center text-center gap-3 pt-4 pb-7">
-                <Text as="h1" variant="heading1" align="center">
-                  {job.title}
-                </Text>
-                {job.company && <Text color="secondary">{job.company}</Text>}
-
-                {job.sourceUrl && (
-                  <Button
-                    variant="transparent"
-                    size="small"
-                    className="text-secondary max-w-full"
-                    onClick={handleOpenSourceUrl}
-                  >
-                    <ExternalLinkIcon className="size-3.5 shrink-0" />
-                    <span className="truncate">{job.sourceUrl}</span>
-                  </Button>
-                )}
-
-                <VideoLinks entityType="job" entityId={job.id} />
-
-                {totalCount > 0 && (
-                  <div className="flex flex-col items-center gap-0.5">
-                    <Text
-                      variant="small-strong"
-                      color={matchedCount === totalCount ? "green" : "yellow"}
-                      className="tabular-nums"
-                    >
-                      {matchedCount}/{totalCount} requirements already covered
-                    </Text>
-                    <Text variant="small" color="secondary" className="tabular-nums">
-                      {Math.round((matchedCount / totalCount) * 100)}%
-                    </Text>
                   </div>
-                )}
-
-                {job.recommended !== null && (
-                  <Callout
-                    color={job.recommended ? "purple" : "orange"}
-                    className="justify-start text-left max-w-lg"
-                  >
-                    <div className="flex flex-col gap-0.5">
-                      <Text variant="small-strong">
-                        {job.recommended ? "Recommended to Apply" : "Not Quite Ready Yet"}
-                      </Text>
-                      {job.recommendedReason && (
-                        <Text variant="small" color="secondary">
-                          {job.recommendedReason}
-                        </Text>
-                      )}
+                  {job.recommendedImprovements.some((i) => !i.addedToPath) && (
+                    <Callout.Actions>
                       <Button
                         variant="glass"
                         size="small"
-                        className="self-start mt-1.5"
-                        onClick={() => setReasonsOpen(true)}
+                        disabled={addingAllThisJob}
+                        onClick={() => addAllImprovements.mutate(job.id)}
                       >
-                        <FileTextIcon className="size-3.5" />
-                        {job.recommended ? "See All Reasons" : "See Why"}
+                        <RouteIcon className="size-3.5" />
+                        {addingAllThisJob
+                          ? "Adding…"
+                          : job.pathId
+                            ? "Add Gaps to Path"
+                            : "Create Learning Path"}
                       </Button>
-                    </div>
-                    {job.recommendedImprovements.some((i) => !i.addedToPath) && (
-                      <Callout.Actions>
-                        <Button
-                          variant="glass"
-                          size="small"
-                          disabled={addingAllThisJob}
-                          onClick={() => addAllImprovements.mutate(job.id)}
-                        >
-                          <RouteIcon className="size-3.5" />
-                          {addingAllThisJob
-                            ? "Adding…"
-                            : job.pathId
-                              ? "Add Gaps to Path"
-                              : "Create Learning Path"}
-                        </Button>
-                      </Callout.Actions>
-                    )}
-                  </Callout>
-                )}
-              </div>
-
-              <Separator className="mb-4" />
-
-              <div className="flex flex-col gap-5">
-                {needsExtraction && (
-                  <div className="flex flex-col items-center text-center gap-3 py-10">
-                    <Text variant="strong">No requirements extracted yet</Text>
-                    <Text color="secondary" className="max-w-md">
-                      This posting was saved with just the link. Retry extraction to pull out the
-                      must-have and nice-to-have skills.
-                    </Text>
-                    <Button
-                      variant="filled"
-                      disabled={retryingThisJob}
-                      onClick={() => retryExtraction.mutate(job.id)}
-                    >
-                      <RefreshCwIcon className="size-4" />
-                      {retryingThisJob ? "Extracting…" : "Retry Extraction"}
-                    </Button>
-                  </div>
-                )}
-                <SkillGroup
-                  title="Must-have"
-                  skills={job.mustHave}
-                  pendingSkillName={toggleSkill.isPending ? toggleSkill.variables?.skillName : null}
-                  onToggle={(skillName, completed) =>
-                    toggleSkill.mutate({ id: job.id, skillName, completed })
-                  }
-                />
-                <SkillGroup
-                  title="Good-to-have"
-                  skills={job.niceToHave}
-                  pendingSkillName={toggleSkill.isPending ? toggleSkill.variables?.skillName : null}
-                  onToggle={(skillName, completed) =>
-                    toggleSkill.mutate({ id: job.id, skillName, completed })
-                  }
-                />
-                {job.recommendedImprovements.length > 0 && (
-                  <ImprovementsSection
-                    pathId={job.pathId}
-                    improvements={job.recommendedImprovements}
-                    mustHave={job.mustHave}
-                    niceToHave={job.niceToHave}
-                    pendingSkill={
-                      addImprovement.isPending ? (addImprovement.variables?.skill ?? null) : null
-                    }
-                    pendingDismissSkill={
-                      dismissImprovement.isPending
-                        ? (dismissImprovement.variables?.skill ?? null)
-                        : null
-                    }
-                    onAdd={(item) =>
-                      addImprovement.mutate({ id: job.id, skill: item.skill, advice: item.advice })
-                    }
-                    onDismiss={(item) =>
-                      dismissImprovement.mutate({ id: job.id, skill: item.skill })
-                    }
-                  />
-                )}
-                {job.howToApply && (
-                  <div className="flex flex-col gap-1">
-                    <Text variant="large-strong" as="h3">
-                      How to Apply
-                    </Text>
-                    <Text color="secondary" className="whitespace-pre-wrap">
-                      {job.howToApply}
-                    </Text>
-                  </div>
-                )}
-                <OriginalPostingSection
-                  job={job}
-                  saving={savePostingCopy.isPending && savePostingCopy.variables === job.id}
-                  onSave={() => savePostingCopy.mutate(job.id)}
-                  formatting={formatPostingCopy.isPending && formatPostingCopy.variables === job.id}
-                  onFormat={() => formatPostingCopy.mutate(job.id)}
-                />
-              </div>
+                    </Callout.Actions>
+                  )}
+                </Callout>
+              )}
             </div>
-          </ScrollArea>
-        )}
+
+            <Separator className="mb-4" />
+
+            <div className="flex flex-col gap-5">
+              {needsExtraction && (
+                <div className="flex flex-col items-center text-center gap-3 py-10">
+                  <Text variant="strong">No requirements extracted yet</Text>
+                  <Text color="secondary" className="max-w-md">
+                    This posting was saved with just the link. Retry extraction to pull out the
+                    must-have and nice-to-have skills.
+                  </Text>
+                  <Button
+                    variant="filled"
+                    disabled={retryingThisJob}
+                    onClick={() => retryExtraction.mutate(job.id)}
+                  >
+                    <RefreshCwIcon className="size-4" />
+                    {retryingThisJob ? "Extracting…" : "Retry Extraction"}
+                  </Button>
+                </div>
+              )}
+              <SkillGroup
+                title="Must-have"
+                skills={job.mustHave}
+                pendingSkillName={toggleSkill.isPending ? toggleSkill.variables?.skillName : null}
+                onToggle={(skillName, completed) =>
+                  toggleSkill.mutate({ id: job.id, skillName, completed })
+                }
+              />
+              <SkillGroup
+                title="Good-to-have"
+                skills={job.niceToHave}
+                pendingSkillName={toggleSkill.isPending ? toggleSkill.variables?.skillName : null}
+                onToggle={(skillName, completed) =>
+                  toggleSkill.mutate({ id: job.id, skillName, completed })
+                }
+              />
+              {job.recommendedImprovements.length > 0 && (
+                <ImprovementsSection
+                  pathId={job.pathId}
+                  improvements={job.recommendedImprovements}
+                  mustHave={job.mustHave}
+                  niceToHave={job.niceToHave}
+                  pendingSkill={
+                    addImprovement.isPending ? (addImprovement.variables?.skill ?? null) : null
+                  }
+                  pendingDismissSkill={
+                    dismissImprovement.isPending
+                      ? (dismissImprovement.variables?.skill ?? null)
+                      : null
+                  }
+                  onAdd={(item) =>
+                    addImprovement.mutate({ id: job.id, skill: item.skill, advice: item.advice })
+                  }
+                  onDismiss={(item) =>
+                    dismissImprovement.mutate({ id: job.id, skill: item.skill })
+                  }
+                />
+              )}
+              {job.howToApply && (
+                <div className="flex flex-col gap-1">
+                  <Text variant="large-strong" as="h3">
+                    How to Apply
+                  </Text>
+                  <Text color="secondary" className="whitespace-pre-wrap">
+                    {job.howToApply}
+                  </Text>
+                </div>
+              )}
+              <OriginalPostingSection
+                job={job}
+                saving={savePostingCopy.isPending && savePostingCopy.variables === job.id}
+                onSave={() => savePostingCopy.mutate(job.id)}
+                formatting={formatPostingCopy.isPending && formatPostingCopy.variables === job.id}
+                onFormat={() => formatPostingCopy.mutate(job.id)}
+              />
+            </div>
+          </div>
+        </ScrollArea>
       </div>
 
       <InBackground

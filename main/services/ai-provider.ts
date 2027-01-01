@@ -7,7 +7,7 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import type { LanguageModel } from "ai";
+import type { LanguageModel, ToolSet } from "ai";
 
 import { AI_PROVIDERS, getApiKey, getDefaultProvider, getModelId, type AIProvider } from "./ai-settings.js";
 
@@ -17,6 +17,16 @@ function providerLabel(provider: AIProvider): string {
 
 /** Returns the LanguageModel for the user's default AI agent, or throws a user-facing error if none is configured. */
 export async function getAIModel(): Promise<LanguageModel> {
+  return (await resolveAgent()).model;
+}
+
+/** The same model, with its provider's own web search for it to use. */
+export async function getWebSearchAgent(): Promise<{ model: LanguageModel; tools: ToolSet }> {
+  const { model, searchTools } = await resolveAgent();
+  return { model, tools: searchTools() };
+}
+
+async function resolveAgent(): Promise<{ model: LanguageModel; searchTools: () => ToolSet }> {
   const provider = await getDefaultProvider();
   if (!provider) {
     throw new Error("No AI agent configured. Add an API key in Settings and set it as default.");
@@ -60,11 +70,25 @@ export async function getAIModel(): Promise<LanguageModel> {
       // `fetch` is supported at runtime by `createAnthropic` but not exposed in
       // its TypeScript types, so cast the options bag to satisfy the compiler.
       const anthropicOptions = { apiKey, fetch: stripDeprecatedSamplingParams, ...(process.env.CN_ANTHROPIC_API ? { baseURL: process.env.CN_ANTHROPIC_API } : {}) } as unknown as Parameters<typeof createAnthropic>[0];
-      return createAnthropic(anthropicOptions)(modelId);
+      const anthropic = createAnthropic(anthropicOptions);
+      return {
+        model: anthropic(modelId),
+        searchTools: () => ({ web_search: anthropic.tools.webSearch_20250305({ maxUses: 6 }) }),
+      };
     }
-    case "openai":
-      return createOpenAI({ apiKey, ...(process.env.CN_OPENAI_API ? { baseURL: process.env.CN_OPENAI_API } : {}) })(modelId);
-    case "google":
-      return createGoogleGenerativeAI({ apiKey })(modelId);
+    case "openai": {
+      const openai = createOpenAI({ apiKey, ...(process.env.CN_OPENAI_API ? { baseURL: process.env.CN_OPENAI_API } : {}) });
+      return {
+        model: openai(modelId),
+        searchTools: () => ({ web_search: openai.tools.webSearch({}) }),
+      };
+    }
+    case "google": {
+      const google = createGoogleGenerativeAI({ apiKey });
+      return {
+        model: google(modelId),
+        searchTools: () => ({ google_search: google.tools.googleSearch({}) }),
+      };
+    }
   }
 }

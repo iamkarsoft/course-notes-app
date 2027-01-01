@@ -3,6 +3,13 @@ import { TopicsSidebar } from "./topics-sidebar";
 import { TopicDetail } from "./topic-detail";
 import { PathDetail } from "./path-detail";
 import { JobDetail } from "./job-detail";
+import { JobBulletsPage } from "./job-bullets-page";
+import { JobLetterPage } from "./job-letter-page";
+import { JobOutreachPage } from "./job-outreach-page";
+import { JobDraftsPage } from "./job-drafts-pane";
+import { JobPlanPage } from "./job-plan-page";
+import { JobQuestionsPage } from "./job-questions-page";
+import { JobReportPage } from "./job-report-page";
 import { TopicsHub } from "./topics-hub";
 import { PathsHub } from "./paths-hub";
 import { JobsHub } from "./jobs-hub";
@@ -43,6 +50,20 @@ export function HomeView() {
     >
       {params.pathId ? (
         <PathDetail pathId={params.pathId} />
+      ) : params.jobId && pathname.endsWith("/apply") ? (
+        <JobPlanPage jobId={params.jobId} />
+      ) : params.jobId && pathname.endsWith("/apply/report") ? (
+        <JobReportPage jobId={params.jobId} />
+      ) : params.jobId && pathname.endsWith("/apply/bullets") ? (
+        <JobBulletsPage jobId={params.jobId} />
+      ) : params.jobId && pathname.endsWith("/apply/letter") ? (
+        <JobLetterPage jobId={params.jobId} />
+      ) : params.jobId && pathname.endsWith("/apply/outreach") ? (
+        <JobOutreachPage jobId={params.jobId} />
+      ) : params.jobId && pathname.endsWith("/apply/questions") ? (
+        <JobQuestionsPage jobId={params.jobId} />
+      ) : params.jobId && pathname.endsWith("/drafts") ? (
+        <JobDraftsPage jobId={params.jobId} />
       ) : params.jobId ? (
         <JobDetail jobId={params.jobId} />
       ) : pathname === "/paths" ? (

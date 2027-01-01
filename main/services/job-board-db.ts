@@ -37,6 +37,242 @@ export interface JobImprovement {
 
 export type JobApplicationStatus = "not_applied" | "applied";
 
+/** Where the user is with a role, from the application plan. */
+export type ApplicationStage =
+  | "about_to_apply"
+  | "applied"
+  | "screening"
+  | "interviewing"
+  | "offer"
+  | "closed";
+
+export type PlanItemKind =
+  | "resume"
+  | "cover_letter"
+  | "questions"
+  | "materials"
+  | "screening"
+  | "interviews"
+  | "outreach"
+  | "custom";
+
+export type PlanItemNeed = "needed" | "optional" | "not_mentioned" | "not_needed";
+
+/** One thing an application needs. The standard ones use their kind as id; custom ones get a UUID. */
+export interface PlanItem {
+  id: string;
+  kind: PlanItemKind;
+  title: string;
+  need: PlanItemNeed;
+  note: string;
+  /** Specifics quoted from the posting, such as the questions it asks. */
+  details: string[];
+  done: boolean;
+}
+
+export type RequirementCoverage = "covered" | "partial" | "missing";
+
+export interface ReportRequirement {
+  name: string;
+  importance: "must" | "nice";
+  coverage: RequirementCoverage;
+  /** What the CV and earlier answers show today. */
+  evidence: string;
+  /** What will be asked or done: closing a gap, or making covered experience easier to see. */
+  plan: string;
+  /** What to ask the candidate about a gap; empty when covered. */
+  question: string;
+  /** Name of the `sequence` entry to ask about it under, or empty when none fits. */
+  askAbout: string;
+}
+
+export interface FitDimension {
+  verdict: string;
+  detail: string;
+}
+
+/** The audit of the candidate's experience against one role. */
+export interface FitReport {
+  createdAt: number;
+  /** What kind of employer it is, in a few words. Like the other optional fields, absent in older reports. */
+  employerType?: string;
+  /** What the employer cares about in this role, and what the CV should make easy to see. */
+  employerValues?: string;
+  fit: "strong" | "transferable" | "stretch";
+  /** The bottom line: strongest matches, then the CV's main problem for this job. */
+  standing: string;
+  fitPoints?: string[];
+  /** Older reports only: what `employerValues` and `fitPoints` replaced. */
+  companyDetails?: string;
+  fitWhy?: string;
+  role: FitDimension;
+  industry: FitDimension;
+  level: FitDimension;
+  requirements: ReportRequirement[];
+  /** CV sections or roles to fix: the change in short, what's weak now, and what it must show. */
+  workOn: { area: string; change: string; weakNow: string; mustShow: string }[];
+  /** Past roles or projects to go through, in order, each with an opening question. */
+  sequence: { name: string; question: string }[];
+  sequenceReason: string;
+}
+
+/** Something the candidate told the app while filling gaps. Unique per question within a job. */
+export interface ApplicationAnswer {
+  /** The requirement it's evidence for, or empty for a role's opening question. */
+  requirement: string;
+  question: string;
+  answer: string;
+}
+
+/** One CV bullet being improved for a job, step by step. Fields fill in as the user goes. */
+export interface BulletWork {
+  id: string;
+  /** The report's role or project it was picked for. Stays the same if another bullet is chosen. */
+  group: string;
+  /** Employer or project the bullet itself is under. */
+  role: string;
+  /** The bullet as it is in the CV, or empty when the user is adding a new one. */
+  original: string;
+  /** Requirements of the job it can show. */
+  requirements: string[];
+  /** Other CV bullets that could show the same requirements. */
+  alternatives: { role: string; text: string; note: string }[];
+  /** What the AI thinks happened, with its guesses and the job's own terms marked; empty until asked for. */
+  story: { text: string; guessed: boolean; keyTerm: boolean }[];
+  metrics: { label: string; detail: string; question: string }[];
+  /** Asked when the user has no result to give. */
+  scaleQuestion: string;
+  /** The story once the user has confirmed or corrected it. */
+  confirmed: string;
+  /** The result they chose to measure (empty label: none), or null if not chosen yet. */
+  metric: { label: string; question: string } | null;
+  /** Their answer to the metric's question; empty if skipped. */
+  measure: string;
+  /** Results given before the user chose to add another one. */
+  results: { label: string; question: string; answer: string }[];
+  /** Figures left out of the rewrite because another approved bullet already shows them. */
+  repeated: string[];
+  rewrite: string;
+  needsNumber: boolean;
+  status: "todo" | "accepted" | "skipped";
+}
+
+/** A cover letter being worked out with the user, step by step. Fields fill in as they go. */
+export interface LetterWork {
+  createdAt: number;
+  /** The company site that was read, or empty if the user went without one. */
+  website: string;
+  /** Why the site couldn't be read, or empty. */
+  siteError: string;
+  /** What the company says about itself. `source` is the page it's on, or empty for the saved posting. */
+  facts: { label: string; text: string; source: string }[];
+  /** Where the candidate's experience meets what the company does; inferred. */
+  overlaps: string[];
+  /** Kinds of personal connection to choose from, with what was found for each. */
+  angles: { label: string; note: string }[];
+  connectionExample: string;
+  /** How this job's level compares with the candidate's. */
+  level: "below" | "same" | "above";
+  levelNote: string;
+  levelQuestion: string;
+  levelExamples: string[];
+  /** Work the letter could use as proof, best first. */
+  snippets: { title: string; role: string; text: string; why: string }[];
+  /** Where the user found the job; empty if they'd rather not say. */
+  foundVia: string;
+  /** Their connection as written up from their own words, before they've agreed to it. */
+  recorded: string;
+  /** The connection they agreed to (empty: none), or null if not settled yet. */
+  connection: string | null;
+  /** Why they want this job at this level (empty: left out), or null if not settled yet. */
+  reason: string | null;
+  /** Positions in `snippets` of the ones to use. */
+  chosen: number[];
+  snippetsAgreed: boolean;
+  openings: { title: string; text: string; basis: string }[];
+  plan: { part: string; text: string }[];
+  /** The letter in `draftCoverLetter` was written from this. */
+  written: boolean;
+}
+
+export type PieceKind = "plan" | "analysis" | "prototype";
+
+export interface OutreachPerson {
+  id: string;
+  name: string;
+  role: string;
+  why: string;
+  /** Page they were found on, or empty if the user added them. */
+  url: string;
+  /** Only ever one published on that page or typed by the user, or empty. */
+  email: string;
+  /** Their name was seen on that page, or the user added them. */
+  confirmed: boolean;
+}
+
+export interface OutreachEmail {
+  id: string;
+  personId: string;
+  followUp: boolean;
+  subject: string;
+  body: string;
+  /** When the user said they sent it, or null. */
+  sentAt: number | null;
+}
+
+/** Contacting people at the company, optionally with a small piece of work made for them. */
+export interface OutreachWork {
+  createdAt: number;
+  /** Whether the user is making something for them first. */
+  making: boolean;
+  /** What the user knows about the company that isn't public. */
+  notes: string;
+  brief: {
+    problems: { title: string; detail: string; sources: string[] }[];
+    background: { label: string; text: string; source: string }[];
+    sources: { title: string; url: string }[];
+  } | null;
+  piece: {
+    /** Position in the brief's problems. */
+    problem: number;
+    kind: PieceKind;
+    title: string;
+    draft: string;
+    /** Things only the user can add. */
+    judgment: string[];
+  } | null;
+  /** Where the finished work can be seen, or empty. */
+  workLink: string;
+  /** The user has moved on to finding people. */
+  reaching: boolean;
+  people: OutreachPerson[];
+  /** What the last search for people came to, or empty. */
+  peopleNote: string;
+  emails: OutreachEmail[];
+}
+
+export interface JobApplication {
+  stage: ApplicationStage;
+  plan: PlanItem[];
+  /** Why the posting couldn't be checked for the plan, or empty when it was. */
+  planError: string;
+  planConfirmed: boolean;
+  /** Application page or mailto: link found in the posting, or null. */
+  applyUrl: string | null;
+  report: FitReport | null;
+  answers: ApplicationAnswer[];
+  /** Corrections the candidate gave after reading a report. */
+  notes: string[];
+  /** CV bullets picked for this job. Absent until the user starts on them. */
+  bullets?: BulletWork[];
+  /** `createdAt` of the report the bullets were picked for. */
+  bulletsFor?: number;
+  /** Absent until the user starts on the cover letter. */
+  letter?: LetterWork;
+  /** Absent until the user starts on outreach. */
+  outreach?: OutreachWork;
+}
+
 export interface JobPosting {
   id: string;
   title: string;
@@ -71,6 +307,8 @@ export interface JobPosting {
   postingMarkdown: string;
   /** Full AI explanation behind the `recommended` verdict (markdown); empty until asked for. */
   recommendedDetails: string;
+  /** Application plan, fit report and answers, or null if the user hasn't started applying. */
+  application: JobApplication | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -111,8 +349,46 @@ interface JobPostingRow {
   posting_saved_at: number | null;
   posting_markdown: string | null;
   recommended_details: string | null;
+  application: string | null;
   created_at: number;
   updated_at: number;
+}
+
+/** Runs alongside the application rather than coming from the posting. */
+export const OUTREACH_ITEM: PlanItem = {
+  id: "outreach",
+  kind: "outreach",
+  title: "Outreach",
+  need: "optional",
+  note: "Message someone at the company.",
+  details: [],
+  done: false,
+};
+
+/**
+ * Reads the stored application. The posting's applied/not-applied status is the source of truth
+ * for whether they've applied (it can also change from the job page or another Mac), so a stage
+ * that disagrees with it is brought in line.
+ */
+export function parseApplication(
+  raw: string | null | undefined,
+  status: string,
+): JobApplication | null {
+  if (!raw) return null;
+  let application: JobApplication;
+  try {
+    application = JSON.parse(raw) as JobApplication;
+  } catch {
+    return null;
+  }
+  // Plans made before outreach was a stage.
+  if (!application.plan.some((item) => item.kind === "outreach")) {
+    application.plan.push(OUTREACH_ITEM);
+  }
+  if (status !== "applied") return { ...application, stage: "about_to_apply" };
+  return application.stage === "about_to_apply"
+    ? { ...application, stage: "applied" }
+    : application;
 }
 
 function mapJobPosting(row: JobPostingRow): JobPosting {
@@ -138,6 +414,7 @@ function mapJobPosting(row: JobPostingRow): JobPosting {
     postingSavedAt: row.posting_saved_at ?? null,
     postingMarkdown: row.posting_markdown ?? "",
     recommendedDetails: row.recommended_details ?? "",
+    application: parseApplication(row.application, row.status),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -300,6 +577,7 @@ export function createJobPosting(input: JobPostingInput): JobPosting {
     postingSavedAt: input.postingText ? now : null,
     postingMarkdown: "",
     recommendedDetails: "",
+    application: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -394,6 +672,19 @@ export function setJobPostingStatus(id: string, status: JobApplicationStatus): J
   db()
     .prepare("UPDATE job_postings SET status = ?, updated_at = ? WHERE id = ?")
     .run(status, Date.now(), id);
+  return getJobPosting(id);
+}
+
+/** Stores the application, keeping the applied/not-applied status in step with its stage. */
+export function setJobPostingApplication(id: string, application: JobApplication): JobPosting {
+  db()
+    .prepare("UPDATE job_postings SET application = ?, status = ?, updated_at = ? WHERE id = ?")
+    .run(
+      JSON.stringify(application),
+      application.stage === "about_to_apply" ? "not_applied" : "applied",
+      Date.now(),
+      id,
+    );
   return getJobPosting(id);
 }
 
